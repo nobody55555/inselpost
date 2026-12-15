@@ -1,0 +1,125 @@
+name: Test, publish and verify Inselpost
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "screenshots/**"
+      - "*.md"
+      - ".gitignore"
+  workflow_dispatch:
+    inputs:
+      screenshots:
+        type: boolean
+        description: Refresh the README screenshots from the published game
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: inselpost-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      capture: ${{ steps.capture.outputs.refresh }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check game rules, translations, input and local server
+        run: |
+          node tests/engine.js
+          node tests/ui.js
+          node tests/languages.js
+          python3 -B tests/server_test.py
+      - name: Build and check every edition
+        run: |
+          python3 -B tools/package.py
+          node tests/de-th.js
+          python3 -B build.py
+          node tests/start.js release/Inselpost-Kompakt-1.2.html Inselpost-Sprachreise.html
+          (cd release && sha256sum -c SHA256SUMS.txt)
+      - id: capture
+        run: |
+          if [[ ! -f screenshots/voyage.jpg || ! -f screenshots/letter.jpg || '${{ inputs.screenshots }}' == 'true' ]]; then
+            echo "refresh=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      site: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy static game
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check unauthenticated public endpoints
+        env:
+          SITE: ${{ needs.deploy.outputs.site }}
+        run: |
+          curl -fsSL --retry 4 --retry-all-errors "$SITE" | grep -q 'id="harbours"'
+          curl -fsSL "https://api.github.com/repos/$GITHUB_REPOSITORY" | jq -e '.private == false and .default_branch == "main"'
+          curl -fsSL "https://github.com/$GITHUB_REPOSITORY" -o /dev/null
+      - name: Prepare the local editions for offline testing
+        run: |
+          python3 -B tools/package.py
+          npm install --prefix "$RUNNER_TEMP/browsers" --ignore-scripts --no-save --no-package-lock playwright-core@1.57.0
+      - name: Play the published game and local files with desktop and touch input
+        env:
+          SITE: ${{ needs.deploy.outputs.site }}
+        run: NODE_PATH="$RUNNER_TEMP/browsers/node_modules" node tests/browser.cjs "$SITE"
+      - name: Keep browser results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-checks
+          path: test-results/
+          if-no-files-found: warn
+
+  screenshots:
+    if: needs.build.outputs.capture == 'true' && github.ref == 'refs/heads/main'
+    needs: [build, verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: game-checks
+          path: captures
+      - name: Publish the two verified scenes
+        run: |
+          mkdir -p screenshots
+          cp captures/{voyage,letter}.jpg screenshots/
+          git add screenshots/voyage.jpg screenshots/letter.jpg
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Show the published delivery and letter missions on desktop and mobile"
+          git push origin HEAD:main
