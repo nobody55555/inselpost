@@ -372,6 +372,8 @@ nav{gap:clamp(10px,1.6vw,27px)}
 .wordHero{display:flex;align-items:center;gap:clamp(14px,1.2vw,20px);padding-bottom:clamp(15px,2.7vh,25px)}
 .wordHero>div{flex:1;min-width:0}
 .wordStamp{display:grid;place-items:center;position:relative;aspect-ratio:1;width:clamp(76px,6.4vw,105px);background:#fbe9b6;border:5px dotted var(--paper);outline:1px solid #bc984f44;box-shadow:0 2px 1px #9c711e54;transform:rotate(-5deg);border-radius:6px;flex-shrink:0}
+/* Give percentage-sized cargo sprites a definite grid track. */
+.wordStamp,.crate,#deck .parcel,.task .symbol{grid-template-columns:100%;grid-template-rows:100%}
 .wordStamp .cargo{width:97%;filter:drop-shadow(0 2px 1px #a5682854)}
 .wordStamp:hover{transform:rotate(0) scale(1.04)}
 .wordTitle{display:flex;align-items:center;gap:6px}
