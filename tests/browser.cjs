@@ -48,7 +48,8 @@ async function suite(browser,{mobile=false,offline=false,compact=false}) {
     window.played=[];
     const play=HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play=function(){
-      this.addEventListener('ended',()=>window.played.push(this.duration),{once:true});
+      // Record duration before the game's onended handler loads the next clip.
+      this.addEventListener('ended',()=>window.played.push(this.duration),{capture:true,once:true});
       return play.call(this);
     };
   },{offline});
