@@ -81,6 +81,13 @@ async function suite(browser,{mobile=false,offline=false,compact=false}) {
     await press('#p1 .pin');
     assert.match(await body('#headline'),/Saatgut liefern/);
     assert.equal(await page.locator('#deck .art0').count(),1);
+    for(const selector of ['.wordStamp .cargo','#deck .art0']){
+      const sprite=page.locator(selector);
+      await sprite.waitFor({state:'visible'});
+      const box=await sprite.boundingBox();
+      assert.ok(box && box.width>10 && box.height>10,'Missing cargo image in '+selector);
+    }
+    log(tag+' · mission stamp and cargo on deck are visible');
     if(!offline&&!mobile&&!compact)await shot(page,'voyage');
     await press('#langMenu');
     await press('#popup [data-act="swap"]');
