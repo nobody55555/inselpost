@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fff9e9">
+  <meta name="description" content="Dein Postboot, sieben Inseln und ein rätselhaftes Lichterfest. Ein entspanntes Routenpuzzle mit einer neuen Tagesroute für alle.">
+  <title>Inselpost · Sprachreise</title>
+  <link rel="icon" href="assets/post.svg">
+  <link rel="stylesheet" href="theme.css">
+</head>
+<body>
+  <aside id="boot" role="status">
+    <strong>Inselpost · Sprachreise</strong>
+    Das Spiel startet …<br>Bleibt diese Meldung stehen, öffne die heruntergeladene HTML-Datei in einem eigenen Browserfenster.
+    Bei der ZIP-Version zuerst den ganzen Ordner entpacken und dann <b>dist/index.html</b> öffnen.
+    <noscript>Bitte aktiviere JavaScript, um die Inselpost zu spielen.</noscript>
+  </aside>
+  <header>
+    <a class="brand" aria-label="Inselpost · GitHub" title="Inselpost · GitHub" href="https://github.com/nobody55555/inselpost" target="_blank" rel="noopener noreferrer"><i class="emblem"></i>Inselpost</a>
+    <nav aria-label="Spielmodi">
+      <button data-act="learn" id="learn"></button>
+      <button data-act="story" id="story"><i data-icon="Sailboat"></i>Reise</button>
+      <button data-act="daily" id="daily"><i data-icon="CalendarDays"></i>Tagesroute</button>
+      <button id="book" data-act="book"><i data-icon="BookOpen"></i>Logbuch</button>
+    </nav>
+    <div class="tools">
+      <button data-act="book" aria-label="Sterne und Logbuch" title="Gesammelte Sterne" class="score"><i data-icon="Star"></i><span id="score">0</span></button>
+      <button data-act="speech" id="langMenu" class="langMenu"></button>
+      <button data-act="sound" id="sound" class="iconBtn"></button>
+      <button id="help" data-act="help" title="So geht’s" aria-label="Spielhilfe" class="iconBtn"><i data-icon="CircleHelp"></i></button>
+      <button id="settings" data-act="settings" title="Einstellungen" aria-label="Einstellungen" class="iconBtn"><i data-icon="Settings"></i></button>
+    </div>
+  </header>
+  <main>
+    <section id="map" aria-label="Inselkarte">
+      <div id="board">
+        <div id="water" aria-hidden="true"></div>
+        <div id="light" aria-hidden="true"></div>
+        <svg id="sails" viewBox="0 0 1536 1024" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div id="prices"></div>
+        <div id="harbours" role="group" aria-label="Nächsten Hafen wählen"></div>
+        <div id="boat" aria-hidden="true"><div class="sprite boat"></div><div id="deck"></div></div>
+        <div id="transfer" hidden></div>
+        <div id="cargoCaption" role="status" hidden></div>
+        <div class="compass" aria-hidden="true"></div>
+        <div id="weather"></div>
+        <div id="legend"></div>
+        <div id="notice" role="status" aria-live="polite" hidden></div>
+        <button class="small" id="skip" data-act="skip" hidden><i data-icon="FastForward"></i>Anlegen</button>
+      </div>
+    </section>
+    <section id="panel" aria-label="Inselpost planen">
+      <div id="letter"></div>
+      <div id="plan"></div>
+    </section>
+  </main>
+  <div id="voiceStatus" role="status" hidden></div>
+  <dialog id="popup" aria-labelledby="modaltitle"></dialog>
+  <script src="config.js"></script>
+  <script src="icons.js"></script>
+  <script src="engine.js"></script>
+  <script src="packs.js"></script>
+  <script src="thai.js"></script>
+  <script src="lessons.js"></script>
+  <script src="voices.js"></script>
+  <script src="game.js"></script>
+  <script src="spoken.js"></script>
+</body>
+</html>
