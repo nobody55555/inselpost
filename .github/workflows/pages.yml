@@ -135,7 +135,7 @@ jobs:
         run: NODE_PATH="$RUNNER_TEMP/browsers/node_modules" node tests/browser.cjs "$SITE"
       - name: Keep browser results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: game-checks
           path: test-results/
@@ -150,11 +150,22 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v4
+      - name: Check that the verified commit is still on top of main
+        id: source
+        run: |
+          remote=$(git ls-remote --exit-code origin refs/heads/main)
+          if [[ "${remote%%[[:space:]]*}" != "$GITHUB_SHA" ]]; then
+            echo "::notice::main moved since this run. Leaving the newer screenshots untouched."
+            exit 0
+          fi
+          echo "current=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.source.outputs.current == 'true'
         with:
           name: game-checks
           path: captures
       - name: Publish the two verified scenes
+        if: steps.source.outputs.current == 'true'
         run: |
           mkdir -p screenshots
           cp captures/{voyage,letter}.jpg screenshots/
@@ -163,4 +174,14 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m "Show the published delivery and letter missions on desktop and mobile"
-          git push origin HEAD:main
+          # main can still advance while the artifact downloads. Only skip a
+          # non-fast-forward rejection. Authentication and other errors must fail.
+          result="$RUNNER_TEMP/screenshot-push"
+          if LC_ALL=C git push --porcelain origin HEAD:refs/heads/main > "$result"; then
+            cat "$result"
+          elif grep -Eq '^!.*\[rejected\] \((fetch first|non-fast-forward)\)$' "$result"; then
+            echo "::notice::main advanced during publication. Discarding the outdated screenshots."
+          else
+            cat "$result"
+            exit 1
+          fi
