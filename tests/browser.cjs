@@ -39,7 +39,9 @@ async function suite(browser,{mobile=false,offline=false,compact=false}) {
   const errors=[];
   page.setDefaultTimeout(12000);
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url().slice(0,160))});
-  page.on('requestfailed',r=>{if(!r.url().startsWith('data:'))errors.push('request failed '+r.url().slice(0,160))});
+  page.on('requestfailed',r=>{
+    if(!r.url().startsWith('data:'))errors.push('request failed '+r.url().slice(0,160)+' · '+(r.failure()?.errorText||'unknown network error'));
+  });
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,160))});
   // Count real media events. The offline runs also remove all speech services.
@@ -98,6 +100,15 @@ async function suite(browser,{mobile=false,offline=false,compact=false}) {
       await page.locator('#gameLanguage').selectOption(String(n));
       assert.equal(await page.locator('html').getAttribute('lang'),language);
       assert.ok((await page.locator('#tasks').textContent()).includes(words.sentences(0,n)[1]));
+      if(language==='ja'){
+        // Finish loading the bundled face before switching languages or reloading.
+        const faces=await page.evaluate(async()=>{
+          const loaded=await document.fonts.load('16px IslandJP','日');
+          return loaded.map(face=>face.status);
+        });
+        assert.deepEqual(faces,['loaded'],tag+' · Japanese font unavailable');
+        log(tag+' · IslandJP loaded');
+      }
     }
     await page.locator('#gameLanguage').selectOption('0');
     await page.locator('#translationLanguage').selectOption('2');
